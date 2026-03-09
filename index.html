@@ -1,0 +1,1786 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>小王子的星際旅程 · Little Prince Galaxy</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@300;400;600&family=Caveat:wght@400;600&family=Cormorant+Garamond:ital,wght@0,300;0,400;1,300;1,400&display=swap');
+
+:root {
+  --warm-cream: #F5EDD8;
+  --paper-beige: #EDE0C4;
+  --sunset-orange: #E8865A;
+  --warm-gold: #D4A843;
+  --rose-pink: #E8A0A0;
+  --sage-green: #8BAA8C;
+  --sky-teal: #6AABAA;
+  --mountain-teal: #4A8B8A;
+  --deep-space: #1A1525;
+  --shadow-warm: rgba(120, 80, 40, 0.3);
+  --paper-shadow: rgba(100, 70, 30, 0.25);
+}
+
+* { margin: 0; padding: 0; box-sizing: border-box; }
+
+body {
+  background: var(--deep-space);
+  font-family: 'Noto Serif TC', serif;
+  overflow: hidden;
+  width: 100vw;
+  height: 100vh;
+  cursor: none;
+}
+
+/* ===== CUSTOM CURSOR ===== */
+#cursor {
+  position: fixed;
+  width: 20px; height: 20px;
+  border: 2px solid var(--warm-gold);
+  border-radius: 50%;
+  pointer-events: none;
+  z-index: 9999;
+  transform: translate(-50%, -50%);
+  transition: transform 0.1s ease;
+  mix-blend-mode: screen;
+}
+#cursor-inner {
+  position: fixed;
+  width: 6px; height: 6px;
+  background: var(--warm-gold);
+  border-radius: 50%;
+  pointer-events: none;
+  z-index: 9999;
+  transform: translate(-50%, -50%);
+}
+#cursor.discovering { transform: translate(-50%,-50%) scale(2.5); border-color: #FFD700; }
+
+/* ===== MAIN SCENE ===== */
+#universe {
+  position: fixed;
+  inset: 0;
+  background: radial-gradient(ellipse at 50% 60%, #2A1F3D 0%, #1A1525 40%, #0D0A14 100%);
+  overflow: hidden;
+}
+
+/* Stars */
+.stars-layer {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+/* ===== TELESCOPE OVERLAY ===== */
+#telescope-overlay {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 100;
+  transition: opacity 0.5s;
+}
+#telescope-mask {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(
+    circle 160px at var(--mx, 50%) var(--my, 50%),
+    transparent 0%,
+    transparent 130px,
+    rgba(10,7,20,0.92) 160px,
+    rgba(5,3,10,0.98) 100%
+  );
+  transition: background 0.05s;
+}
+#telescope-ring {
+  position: absolute;
+  width: 320px; height: 320px;
+  border-radius: 50%;
+  border: 3px solid rgba(212,168,67,0.6);
+  box-shadow: 0 0 0 6px rgba(212,168,67,0.15), inset 0 0 30px rgba(212,168,67,0.08);
+  pointer-events: none;
+  transform: translate(-50%, -50%);
+  top: var(--my, 50%);
+  left: var(--mx, 50%);
+  transition: top 0.05s, left 0.05s;
+}
+#telescope-ring::before {
+  content: '';
+  position: absolute;
+  inset: 8px;
+  border-radius: 50%;
+  border: 1px solid rgba(212,168,67,0.3);
+}
+/* Crosshair lines */
+#telescope-ring::after {
+  content: '';
+  position: absolute;
+  top: 50%; left: 10%;
+  width: 80%; height: 1px;
+  background: rgba(212,168,67,0.2);
+  box-shadow: 0 -60px 0 rgba(212,168,67,0.1), 0 60px 0 rgba(212,168,67,0.1);
+}
+#telescope-mode-label {
+  display: none;
+}
+
+body.telescope-mode #telescope-overlay { opacity: 1; }
+body:not(.telescope-mode) #telescope-overlay { opacity: 0; }
+
+/* ===== PLANET SCENE ===== */
+#scene-container {
+  position: absolute;
+  inset: 0;
+  transition: transform 1.5s cubic-bezier(0.25, 0.46, 0.45, 0.94), opacity 0.8s;
+}
+
+/* ===== PAPER CUT SCENE - HOME (B612) ===== */
+.paper-scene {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.8s;
+}
+.paper-scene.active {
+  opacity: 1;
+  pointer-events: all;
+}
+
+/* Paper cut layers */
+.pc-layer {
+  position: absolute;
+  transform-style: preserve-3d;
+}
+
+/* ===== SUN / BACKGROUND ===== */
+.sun-circle {
+  position: absolute;
+  width: 320px; height: 320px;
+  background: radial-gradient(circle, #FFE566 0%, #F5B942 40%, #E8865A 75%, #C85A3A 100%);
+  border-radius: 50%;
+  top: 50%; left: 50%;
+  transform: translate(-50%, -60%);
+  box-shadow: 0 0 80px rgba(248,180,60,0.6), 0 0 160px rgba(248,140,40,0.3);
+  animation: sunPulse 4s ease-in-out infinite;
+}
+@keyframes sunPulse {
+  0%, 100% { box-shadow: 0 0 80px rgba(248,180,60,0.6), 0 0 160px rgba(248,140,40,0.3); }
+  50% { box-shadow: 0 0 100px rgba(248,180,60,0.8), 0 0 200px rgba(248,140,40,0.4); }
+}
+
+/* Sky gradient layer */
+.sky-layer {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    180deg,
+    #C85A3A 0%,
+    #E8865A 25%,
+    #F0A87A 45%,
+    #EDE0C4 70%,
+    #D4C4A0 100%
+  );
+}
+
+/* Paper cloud */
+.paper-cloud {
+  position: absolute;
+  background: var(--warm-cream);
+  border-radius: 50px;
+  box-shadow: 4px 4px 0 var(--paper-shadow), 6px 6px 12px rgba(100,70,30,0.2);
+  filter: drop-shadow(0 4px 8px rgba(100,70,30,0.2));
+}
+.paper-cloud::before, .paper-cloud::after {
+  content: '';
+  position: absolute;
+  background: inherit;
+  border-radius: 50%;
+  box-shadow: inherit;
+}
+
+/* Mountains */
+.mountain {
+  position: absolute;
+  bottom: 0;
+  width: 0;
+  height: 0;
+  border-style: solid;
+  filter: drop-shadow(0 -4px 12px rgba(50,90,90,0.4));
+}
+
+/* Ground waves */
+.ground-wave {
+  position: absolute;
+  bottom: 0;
+  left: 0; right: 0;
+  background: var(--paper-beige);
+  border-radius: 60% 60% 0 0 / 30% 30% 0 0;
+  box-shadow: 0 -4px 0 var(--paper-shadow);
+}
+
+/* Trees */
+.paper-tree {
+  position: absolute;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+.tree-trunk {
+  width: 8px;
+  background: #8B6945;
+  border-radius: 2px;
+  box-shadow: 2px 0 0 rgba(100,60,20,0.4);
+}
+.tree-top {
+  width: 0; height: 0;
+  border-style: solid;
+  border-color: transparent;
+  filter: drop-shadow(-2px -4px 6px rgba(50,80,50,0.3));
+}
+
+/* ===== PLANET CARD (clickable) ===== */
+.planet-card {
+  position: absolute;
+  cursor: pointer;
+  transform-style: preserve-3d;
+  transition: transform 0.3s ease;
+}
+.planet-card:hover { transform: translateY(-5px) scale(1.05); }
+
+.planet-orb {
+  border-radius: 50%;
+  box-shadow: inset -8px -8px 20px rgba(0,0,0,0.3), inset 4px 4px 12px rgba(255,255,255,0.2);
+  position: relative;
+  overflow: hidden;
+  animation: planetFloat 3s ease-in-out infinite;
+}
+@keyframes planetFloat {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-8px); }
+}
+
+.discover-hint {
+  position: absolute;
+  bottom: -28px;
+  left: 50%;
+  transform: translateX(-50%);
+  font-family: 'Caveat', cursive;
+  font-size: 12px;
+  color: var(--warm-gold);
+  white-space: nowrap;
+  opacity: 0;
+  animation: hintPulse 2s ease-in-out infinite;
+}
+.planet-card:hover .discover-hint { opacity: 1; }
+@keyframes hintPulse {
+  0%, 100% { opacity: 0.6; }
+  50% { opacity: 1; }
+}
+
+/* ===== LITTLE PRINCE CHARACTER ===== */
+#little-prince {
+  position: absolute;
+  bottom: 28%;
+  left: 48%;
+  transform: translateX(-50%);
+  z-index: 20;
+  animation: princeFloat 4s ease-in-out infinite;
+  cursor: pointer;
+}
+@keyframes princeFloat {
+  0%, 100% { transform: translateX(-50%) translateY(0); }
+  50% { transform: translateX(-50%) translateY(-6px); }
+}
+
+.prince-svg {
+  width: 70px;
+  filter: drop-shadow(0 8px 16px rgba(100,70,30,0.5));
+}
+
+/* ===== DIALOG BUBBLE ===== */
+#dialog-container {
+  position: fixed;
+  bottom: 120px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 200;
+  max-width: 480px;
+  width: 90%;
+  pointer-events: none;
+  transition: opacity 0.4s, transform 0.4s;
+}
+#dialog-container.hidden { opacity: 0; transform: translateX(-50%) translateY(20px); }
+
+.dialog-bubble {
+  background: var(--warm-cream);
+  border-radius: 20px;
+  padding: 18px 24px;
+  box-shadow: 0 4px 0 var(--paper-shadow), 0 8px 24px rgba(100,70,30,0.3), 4px 4px 0 rgba(180,140,80,0.3);
+  position: relative;
+  border: 2px solid rgba(180,140,80,0.4);
+}
+.dialog-bubble::after {
+  content: '';
+  position: absolute;
+  bottom: -16px;
+  left: 40px;
+  width: 0; height: 0;
+  border-left: 12px solid transparent;
+  border-right: 6px solid transparent;
+  border-top: 16px solid var(--warm-cream);
+  filter: drop-shadow(0 2px 0 var(--paper-shadow));
+}
+
+.dialog-speaker {
+  font-family: 'Caveat', cursive;
+  font-size: 13px;
+  color: var(--sunset-orange);
+  margin-bottom: 6px;
+  font-weight: 600;
+  letter-spacing: 0.05em;
+}
+.dialog-text {
+  font-family: 'Noto Serif TC', serif;
+  font-size: 14px;
+  color: #4A3520;
+  line-height: 1.7;
+  font-weight: 300;
+}
+.dialog-text em {
+  font-style: italic;
+  color: var(--mountain-teal);
+}
+
+/* ===== UI CONTROLS ===== */
+#ui-controls {
+  position: fixed;
+  bottom: 24px;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  gap: 16px;
+  align-items: center;
+  z-index: 300;
+}
+
+.control-btn {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  cursor: pointer;
+  transition: transform 0.2s;
+}
+.control-btn:hover { transform: translateY(-3px); }
+
+.btn-icon {
+  width: 52px; height: 52px;
+  border-radius: 50%;
+  background: var(--warm-cream);
+  box-shadow: 0 3px 0 var(--paper-shadow), 0 6px 16px rgba(100,70,30,0.35);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 22px;
+  border: 2px solid rgba(180,140,80,0.4);
+  transition: box-shadow 0.2s, background 0.2s;
+}
+.control-btn:hover .btn-icon {
+  background: #FFF5E0;
+  box-shadow: 0 5px 0 var(--paper-shadow), 0 8px 20px rgba(100,70,30,0.4);
+}
+.control-btn.active .btn-icon {
+  background: var(--warm-gold);
+  color: white;
+}
+.btn-label {
+  font-family: 'Caveat', cursive;
+  font-size: 11px;
+  color: var(--warm-cream);
+  letter-spacing: 0.1em;
+  text-shadow: 0 1px 3px rgba(0,0,0,0.5);
+}
+
+/* ===== WATCH ANIMATION ===== */
+#travel-watch {
+  position: fixed;
+  bottom: 24px;
+  right: 32px;
+  z-index: 300;
+  cursor: pointer;
+  transition: transform 0.2s;
+}
+#travel-watch:hover { transform: scale(1.1) rotate(5deg); }
+
+.watch-face {
+  width: 70px; height: 70px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 40% 35%, #F5EDD8 0%, #D4A843 50%, #A07830 100%);
+  box-shadow: 0 4px 0 #7A5820, 0 6px 20px rgba(100,70,30,0.5), inset 0 2px 8px rgba(255,240,200,0.5);
+  border: 3px solid #B08030;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  position: relative;
+  overflow: hidden;
+}
+.watch-hand {
+  position: absolute;
+  bottom: 50%;
+  left: 50%;
+  width: 2px;
+  transform-origin: bottom center;
+  background: #4A3020;
+  border-radius: 2px;
+}
+.watch-hand.hours { height: 18px; transform: translateX(-50%) rotate(0deg); }
+.watch-hand.minutes { height: 25px; width: 1.5px; transform: translateX(-50%) rotate(90deg); }
+.watch-center {
+  position: absolute;
+  width: 6px; height: 6px;
+  background: #8B6030;
+  border-radius: 50%;
+  top: 50%; left: 50%;
+  transform: translate(-50%, -50%);
+  z-index: 1;
+}
+
+@keyframes watchSpin {
+  to { transform: translateX(-50%) rotate(360deg); }
+}
+.watch-face.traveling .watch-hand.minutes {
+  animation: watchSpin 0.4s linear infinite;
+}
+.watch-face.traveling .watch-hand.hours {
+  animation: watchSpin 2s linear infinite;
+}
+
+.watch-label {
+  text-align: center;
+  font-family: 'Caveat', cursive;
+  font-size: 10px;
+  color: var(--warm-cream);
+  margin-top: 4px;
+  letter-spacing: 0.05em;
+  text-shadow: 0 1px 3px rgba(0,0,0,0.5);
+}
+
+/* ===== LOGBOOK PANEL ===== */
+#logbook-panel {
+  position: fixed;
+  top: 0; right: -420px;
+  width: 400px;
+  height: 100vh;
+  background: var(--warm-cream);
+  box-shadow: -8px 0 40px rgba(100,70,30,0.5);
+  z-index: 500;
+  transition: right 0.5s cubic-bezier(0.25, 0.46, 0.45, 0.94);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+#logbook-panel.open { right: 0; }
+
+.logbook-header {
+  background: linear-gradient(135deg, var(--sunset-orange), var(--warm-gold));
+  padding: 24px;
+  color: var(--warm-cream);
+  position: relative;
+}
+.logbook-title {
+  font-family: 'Cormorant Garamond', serif;
+  font-size: 22px;
+  font-style: italic;
+  font-weight: 300;
+}
+.logbook-subtitle {
+  font-family: 'Caveat', cursive;
+  font-size: 13px;
+  margin-top: 4px;
+  opacity: 0.8;
+}
+.logbook-close {
+  position: absolute;
+  top: 20px; right: 20px;
+  width: 32px; height: 32px;
+  background: rgba(255,255,255,0.2);
+  border: none;
+  border-radius: 50%;
+  color: white;
+  cursor: pointer;
+  font-size: 16px;
+  display: flex; align-items: center; justify-content: center;
+}
+
+.logbook-content { overflow-y: auto; padding: 20px; flex: 1; }
+
+.planet-card-log {
+  background: white;
+  border-radius: 16px;
+  padding: 16px;
+  margin-bottom: 16px;
+  box-shadow: 0 2px 0 var(--paper-shadow), 0 4px 12px rgba(100,70,30,0.15);
+  border: 1.5px solid rgba(180,140,80,0.25);
+  opacity: 0.5;
+  transition: opacity 0.3s;
+  cursor: pointer;
+}
+.planet-card-log.visited { opacity: 1; }
+.planet-card-log:hover.visited { transform: translateX(-4px); }
+.planet-log-header {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 8px;
+}
+.planet-log-orb {
+  width: 36px; height: 36px;
+  border-radius: 50%;
+  flex-shrink: 0;
+  box-shadow: inset -3px -3px 8px rgba(0,0,0,0.2), inset 2px 2px 6px rgba(255,255,255,0.3);
+}
+.planet-log-name {
+  font-family: 'Cormorant Garamond', serif;
+  font-size: 16px;
+  font-weight: 400;
+  color: #4A3520;
+}
+.planet-log-npc {
+  font-family: 'Caveat', cursive;
+  font-size: 12px;
+  color: var(--sunset-orange);
+}
+.planet-log-fact {
+  font-size: 12px;
+  color: #7A6050;
+  line-height: 1.6;
+  font-style: italic;
+}
+.visit-badge {
+  display: inline-block;
+  background: var(--sage-green);
+  color: white;
+  font-size: 10px;
+  padding: 2px 8px;
+  border-radius: 10px;
+  margin-left: auto;
+  font-family: 'Caveat', cursive;
+}
+
+/* ===== TRAVEL TRANSITION ===== */
+#travel-transition {
+  position: fixed;
+  inset: 0;
+  background: var(--deep-space);
+  z-index: 800;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-direction: column;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.5s;
+}
+#travel-transition.active {
+  opacity: 1;
+  pointer-events: all;
+}
+.travel-stars {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+}
+.travel-star-line {
+  position: absolute;
+  width: 2px;
+  background: linear-gradient(to bottom, transparent, white, transparent);
+  animation: starTrail 0.6s linear infinite;
+  border-radius: 1px;
+}
+@keyframes starTrail {
+  from { transform: translateY(-100vh); opacity: 1; }
+  to { transform: translateY(100vh); opacity: 0.3; }
+}
+.travel-text {
+  font-family: 'Cormorant Garamond', serif;
+  font-style: italic;
+  color: var(--warm-gold);
+  font-size: 22px;
+  text-align: center;
+  z-index: 1;
+  letter-spacing: 0.1em;
+}
+.travel-distance {
+  font-family: 'Caveat', cursive;
+  color: rgba(212,168,67,0.6);
+  font-size: 14px;
+  margin-top: 8px;
+  z-index: 1;
+}
+
+/* ===== PLANET SELECT MODAL ===== */
+#planet-select-modal {
+  position: fixed;
+  inset: 0;
+  background: rgba(10,7,20,0.85);
+  z-index: 600;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.4s;
+  backdrop-filter: blur(4px);
+}
+#planet-select-modal.open {
+  opacity: 1;
+  pointer-events: all;
+}
+
+.planet-select-panel {
+  background: var(--warm-cream);
+  border-radius: 24px;
+  padding: 32px;
+  max-width: 560px;
+  width: 90%;
+  box-shadow: 0 8px 0 var(--paper-shadow), 0 16px 60px rgba(100,70,30,0.6);
+}
+.planet-select-title {
+  font-family: 'Cormorant Garamond', serif;
+  font-style: italic;
+  font-size: 24px;
+  color: #4A3520;
+  margin-bottom: 6px;
+}
+.planet-select-sub {
+  font-family: 'Caveat', cursive;
+  font-size: 13px;
+  color: var(--sunset-orange);
+  margin-bottom: 24px;
+}
+.planet-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 12px;
+  margin-bottom: 20px;
+}
+.planet-choice {
+  background: white;
+  border-radius: 16px;
+  padding: 14px 10px;
+  text-align: center;
+  cursor: pointer;
+  border: 2px solid transparent;
+  transition: all 0.2s;
+  box-shadow: 0 2px 0 var(--paper-shadow);
+}
+.planet-choice:hover { border-color: var(--warm-gold); transform: translateY(-3px); }
+.planet-choice.selected { border-color: var(--sunset-orange); background: #FFF5E8; }
+.choice-orb {
+  width: 44px; height: 44px;
+  border-radius: 50%;
+  margin: 0 auto 8px;
+  box-shadow: inset -4px -4px 10px rgba(0,0,0,0.2), inset 2px 2px 8px rgba(255,255,255,0.3);
+}
+.choice-name {
+  font-family: 'Noto Serif TC', serif;
+  font-size: 13px;
+  color: #4A3520;
+  font-weight: 400;
+}
+.choice-npc {
+  font-family: 'Caveat', cursive;
+  font-size: 11px;
+  color: #8A7060;
+  margin-top: 2px;
+}
+.choice-lock {
+  font-size: 16px;
+  margin-bottom: 4px;
+}
+.modal-close-btn {
+  width: 100%;
+  padding: 12px;
+  background: var(--sunset-orange);
+  color: white;
+  border: none;
+  border-radius: 12px;
+  font-family: 'Caveat', cursive;
+  font-size: 16px;
+  cursor: pointer;
+  box-shadow: 0 3px 0 #A85030;
+  transition: transform 0.2s;
+}
+.modal-close-btn:hover { transform: translateY(-2px); }
+
+/* ===== TELESCOPE HUD INFO ===== */
+#scope-info {
+  position: fixed;
+  top: 20px;
+  left: 50%;
+  transform: translateX(-50%);
+  background: rgba(26,21,37,0.8);
+  border: 1px solid rgba(212,168,67,0.4);
+  color: var(--warm-gold);
+  padding: 8px 20px;
+  border-radius: 20px;
+  font-family: 'Caveat', cursive;
+  font-size: 13px;
+  letter-spacing: 0.1em;
+  z-index: 200;
+  opacity: 0;
+  transition: opacity 0.3s;
+  pointer-events: none;
+}
+body.telescope-mode #scope-info { opacity: 1; }
+
+/* ===== PLANET SCENES ===== */
+
+/* HOME - B612 */
+#scene-b612 .sky-layer {
+  background: linear-gradient(180deg, #C85A3A 0%, #E8865A 25%, #F0A87A 45%, #EDE0C4 70%, #D4C4A0 100%);
+}
+
+/* JUPITER */
+#scene-jupiter .sky-layer {
+  background: linear-gradient(180deg, #2A1F3D 0%, #3D2A1F 30%, #8B6030 60%, #C4904A 80%, #D4B070 100%);
+}
+
+/* SATURN */
+#scene-saturn .sky-layer {
+  background: linear-gradient(180deg, #1A2535 0%, #253545 30%, #4A7080 60%, #8AAABB 80%, #C0D0D0 100%);
+}
+
+/* ===== WATERING CAN CURSOR ===== */
+#water-cursor {
+  position: fixed;
+  pointer-events: none;
+  z-index: 9998;
+  font-size: 28px;
+  transform: translate(-4px, -28px);
+  opacity: 0;
+  transition: opacity 0.2s;
+}
+body.watering-mode #water-cursor { opacity: 1; }
+body.watering-mode #cursor { opacity: 0; }
+
+/* ===== FLOWER GROWTH ===== */
+.planet-flower {
+  position: absolute;
+  cursor: pointer;
+  transition: transform 0.3s;
+  transform-origin: bottom center;
+}
+.planet-flower:hover { transform: scale(1.1) rotate(-3deg); }
+.flower-growth-1 { filter: brightness(0.7); }
+.flower-growth-2 { filter: brightness(0.85); }
+.flower-growth-3 { filter: brightness(1); }
+.flower-growth-4 { filter: brightness(1.1) saturate(1.2); }
+
+/* Water drops */
+.water-drop {
+  position: fixed;
+  font-size: 14px;
+  pointer-events: none;
+  z-index: 9997;
+  animation: dropFall 0.8s ease-in forwards;
+}
+@keyframes dropFall {
+  0% { opacity: 1; transform: translateY(0); }
+  100% { opacity: 0; transform: translateY(40px); }
+}
+
+/* ===== NPC DIALOGUE ===== */
+.npc-dialog-box {
+  position: absolute;
+  background: white;
+  border-radius: 16px;
+  padding: 14px 18px;
+  max-width: 260px;
+  box-shadow: 0 4px 0 var(--paper-shadow), 0 8px 24px rgba(100,70,30,0.3);
+  border: 1.5px solid rgba(180,140,80,0.3);
+  font-size: 12px;
+  color: #4A3520;
+  line-height: 1.6;
+  z-index: 50;
+  opacity: 0;
+  transform: scale(0.9);
+  transition: opacity 0.3s, transform 0.3s;
+  pointer-events: none;
+}
+.npc-dialog-box.visible {
+  opacity: 1;
+  transform: scale(1);
+}
+.npc-name-tag {
+  font-family: 'Caveat', cursive;
+  font-size: 13px;
+  color: var(--sunset-orange);
+  font-weight: 600;
+  margin-bottom: 4px;
+}
+
+/* ===== PARTICLES ===== */
+.sparkle {
+  position: fixed;
+  pointer-events: none;
+  z-index: 9996;
+  animation: sparkleAnim 0.6s ease-out forwards;
+}
+@keyframes sparkleAnim {
+  0% { opacity: 1; transform: scale(1); }
+  100% { opacity: 0; transform: scale(0) translate(var(--sx), var(--sy)); }
+}
+
+/* ===== INTRO SCREEN ===== */
+#intro-screen {
+  position: fixed;
+  inset: 0;
+  background: var(--deep-space);
+  z-index: 1000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-direction: column;
+  transition: opacity 1.2s, transform 1.2s;
+}
+#intro-screen.fade-out {
+  opacity: 0;
+  pointer-events: none;
+}
+.intro-stars-bg {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(ellipse at center, #2A1F4D 0%, #1A1525 50%, #0D0A14 100%);
+}
+.intro-content {
+  position: relative;
+  text-align: center;
+  z-index: 1;
+}
+.intro-planet {
+  width: 120px; height: 120px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, #C8E8A0 0%, #8BAA8C 40%, #4A7A6A 100%);
+  box-shadow: 0 0 40px rgba(100,180,120,0.4), inset -12px -12px 30px rgba(0,0,0,0.4), inset 6px 6px 20px rgba(255,255,255,0.2);
+  margin: 0 auto 32px;
+  position: relative;
+  animation: introPlanetFloat 3s ease-in-out infinite;
+}
+@keyframes introPlanetFloat {
+  0%, 100% { transform: translateY(0) rotate(0deg); }
+  50% { transform: translateY(-12px) rotate(3deg); }
+}
+.intro-title {
+  font-family: 'Cormorant Garamond', serif;
+  font-style: italic;
+  font-size: 38px;
+  color: var(--warm-cream);
+  font-weight: 300;
+  letter-spacing: 0.06em;
+  margin-bottom: 8px;
+}
+.intro-subtitle {
+  font-family: 'Noto Serif TC', serif;
+  font-size: 14px;
+  color: rgba(212,168,67,0.7);
+  letter-spacing: 0.3em;
+  margin-bottom: 40px;
+  font-weight: 300;
+}
+.intro-start-btn {
+  padding: 14px 36px;
+  background: transparent;
+  border: 2px solid var(--warm-gold);
+  color: var(--warm-gold);
+  border-radius: 40px;
+  font-family: 'Caveat', cursive;
+  font-size: 18px;
+  cursor: pointer;
+  letter-spacing: 0.1em;
+  transition: all 0.3s;
+  position: relative;
+  overflow: hidden;
+}
+.intro-start-btn:hover {
+  background: var(--warm-gold);
+  color: var(--deep-space);
+  transform: scale(1.05);
+}
+.intro-quote {
+  position: absolute;
+  bottom: 40px;
+  left: 50%;
+  transform: translateX(-50%);
+  font-family: 'Cormorant Garamond', serif;
+  font-style: italic;
+  color: rgba(212,168,67,0.4);
+  font-size: 13px;
+  white-space: nowrap;
+  letter-spacing: 0.05em;
+}
+
+/* ===== TOOLTIP ===== */
+.scope-tooltip {
+  position: fixed;
+  background: rgba(26,21,37,0.9);
+  border: 1px solid var(--warm-gold);
+  color: var(--warm-cream);
+  padding: 6px 12px;
+  border-radius: 8px;
+  font-family: 'Caveat', cursive;
+  font-size: 13px;
+  pointer-events: none;
+  z-index: 500;
+  opacity: 0;
+  transition: opacity 0.2s;
+}
+.scope-tooltip.visible { opacity: 1; }
+
+/* ===== PROGRESS BAR ===== */
+#progress-bar {
+  position: fixed;
+  top: 0; left: 0; right: 0;
+  height: 2px;
+  background: rgba(212,168,67,0.2);
+  z-index: 400;
+}
+#progress-fill {
+  height: 100%;
+  background: linear-gradient(90deg, var(--sunset-orange), var(--warm-gold));
+  transition: width 0.8s ease;
+}
+
+/* ===== RESPONSIVE ===== */
+@media (max-width: 600px) {
+  .planet-grid { grid-template-columns: repeat(2, 1fr); }
+  .intro-title { font-size: 28px; }
+  #logbook-panel { width: 100vw; right: -100vw; }
+}
+</style>
+</head>
+<body>
+
+<!-- Progress Bar -->
+<div id="progress-bar"><div id="progress-fill" style="width:20%"></div></div>
+
+<!-- Intro Screen -->
+<div id="intro-screen">
+  <div class="intro-stars-bg"></div>
+  <div id="intro-stars-canvas" style="position:absolute;inset:0;pointer-events:none;"></div>
+  <div class="intro-content">
+    <div class="intro-planet">
+      <div style="position:absolute;bottom:-8px;left:50%;transform:translateX(-50%);width:70%;height:16px;background:rgba(0,0,0,0.3);border-radius:50%;filter:blur(6px);"></div>
+    </div>
+    <div class="intro-title">小王子的星際旅程</div>
+    <div class="intro-subtitle">LITTLE PRINCE · GALAXY EXPLORER</div>
+    <button class="intro-start-btn" onclick="startJourney()">✦ 開始探索 ✦</button>
+  </div>
+  <div class="intro-quote">「我的玫瑰花，她比你們所有的花都要更重要。」</div>
+</div>
+
+<!-- Custom Cursor -->
+<div id="cursor"></div>
+<div id="cursor-inner"></div>
+<div id="water-cursor">🪣</div>
+<div class="scope-tooltip" id="scope-tooltip"></div>
+
+<!-- Universe -->
+<div id="universe">
+  <canvas id="stars-canvas" style="position:absolute;inset:0;pointer-events:none;"></canvas>
+
+  <!-- Scene Container -->
+  <div id="scene-container">
+
+    <!-- SCENE: B612 (HOME) -->
+    <div class="paper-scene active" id="scene-b612">
+      <!-- Sky -->
+      <div class="pc-layer" style="position:absolute;inset:0;" data-parallax="0">
+        <div class="sky-layer"></div>
+        <div class="sun-circle" data-parallax="-0.2"></div>
+      </div>
+
+      <!-- Clouds layer -->
+      <div class="pc-layer" style="position:absolute;inset:0;pointer-events:none;" data-parallax="-0.15">
+        <div class="paper-cloud" style="width:120px;height:35px;top:15%;left:10%;"></div>
+        <div class="paper-cloud" style="width:80px;height:25px;top:18%;left:8%;top:20%;left:22%;"></div>
+        <div class="paper-cloud" style="width:160px;height:40px;top:12%;right:8%;"></div>
+        <div class="paper-cloud" style="width:90px;height:28px;top:8%;right:20%;"></div>
+      </div>
+
+      <!-- Mountains layer -->
+      <div class="pc-layer" style="position:absolute;bottom:0;left:0;right:0;height:60%;" data-parallax="0.05">
+        <!-- Mountain 1 - far left -->
+        <svg style="position:absolute;bottom:20%;left:0;width:35%;height:55%" viewBox="0 0 400 300" preserveAspectRatio="none">
+          <polygon points="200,0 0,300 400,300" fill="#4A8B8A" filter="drop-shadow(0 -4px 8px rgba(30,70,70,0.4))"/>
+          <polygon points="200,0 150,80 250,80" fill="rgba(255,255,255,0.15)"/>
+        </svg>
+        <!-- Mountain 2 - center -->
+        <svg style="position:absolute;bottom:20%;left:20%;width:40%;height:65%" viewBox="0 0 400 300" preserveAspectRatio="none">
+          <polygon points="200,0 0,300 400,300" fill="#3A7A79" filter="drop-shadow(0 -6px 12px rgba(20,60,60,0.5))"/>
+          <polygon points="200,0 160,70 240,70" fill="rgba(255,255,255,0.12)"/>
+        </svg>
+        <!-- Mountain 3 - right -->
+        <svg style="position:absolute;bottom:20%;right:0;width:38%;height:52%" viewBox="0 0 400 300" preserveAspectRatio="none">
+          <polygon points="200,0 0,300 400,300" fill="#5A9B9A"/>
+        </svg>
+      </div>
+
+      <!-- Ground layers -->
+      <div class="pc-layer" style="position:absolute;bottom:0;left:0;right:0;" data-parallax="0.1">
+        <!-- Back ground wave -->
+        <div style="position:absolute;bottom:0;left:0;right:0;height:28%;background:#C4B090;border-radius:60% 60% 0 0 / 40% 40% 0 0;box-shadow:0 -3px 0 rgba(100,70,30,0.3);"></div>
+        <!-- Mid ground wave -->
+        <div style="position:absolute;bottom:0;left:-5%;right:-5%;height:22%;background:#D4C4A0;border-radius:50% 50% 0 0 / 30% 30% 0 0;box-shadow:0 -4px 0 rgba(100,70,30,0.25);"></div>
+        <!-- Front ground -->
+        <div style="position:absolute;bottom:0;left:-10%;right:-10%;height:15%;background:#E4D4B0;border-radius:40% 40% 0 0 / 20% 20% 0 0;box-shadow:0 -5px 0 rgba(100,70,30,0.2);"></div>
+      </div>
+
+      <!-- Trees -->
+      <div class="pc-layer" style="position:absolute;inset:0;pointer-events:none;" data-parallax="0.08">
+        <!-- Left tree group -->
+        <div style="position:absolute;bottom:24%;left:8%;">
+          <svg width="50" height="100" viewBox="0 0 50 100">
+            <rect x="22" y="60" width="6" height="40" fill="#8B6945" rx="2"/>
+            <polygon points="25,0 5,50 45,50" fill="#C8D8C0"/>
+            <polygon points="25,15 8,55 42,55" fill="#B0C8A8"/>
+          </svg>
+        </div>
+        <div style="position:absolute;bottom:26%;left:3%;">
+          <svg width="35" height="70" viewBox="0 0 50 100">
+            <rect x="22" y="60" width="6" height="40" fill="#8B6945" rx="2"/>
+            <polygon points="25,5 8,55 42,55" fill="#D0E0C8"/>
+          </svg>
+        </div>
+        <!-- Right tree -->
+        <div style="position:absolute;bottom:24%;right:6%;">
+          <svg width="45" height="90" viewBox="0 0 50 100">
+            <rect x="22" y="60" width="6" height="40" fill="#8B6945" rx="2"/>
+            <polygon points="25,0 5,50 45,50" fill="#C0D0B8"/>
+            <polygon points="25,20 10,55 40,55" fill="#B0C0A8"/>
+          </svg>
+        </div>
+      </div>
+
+      <!-- Rose (watering target) -->
+      <div class="planet-flower" id="b612-rose" style="position:absolute;bottom:27%;left:54%;z-index:25;" onclick="waterPlant('b612')">
+        <svg id="rose-svg" width="40" height="70" viewBox="0 0 40 70">
+          <line x1="20" y1="70" x2="20" y2="30" stroke="#6A9A6A" stroke-width="3"/>
+          <ellipse cx="10" cy="50" rx="8" ry="5" fill="#7AB07A" transform="rotate(-20,10,50)"/>
+          <g id="rose-bloom">
+            <circle cx="20" cy="20" r="5" fill="#E8A0A0"/>
+            <ellipse cx="20" cy="28" rx="4" ry="6" fill="#E09090" transform="rotate(0,20,28)"/>
+            <ellipse cx="26" cy="22" rx="4" ry="6" fill="#E09090" transform="rotate(60,26,22)"/>
+            <ellipse cx="14" cy="22" rx="4" ry="6" fill="#E09090" transform="rotate(-60,14,22)"/>
+            <circle cx="20" cy="20" r="3" fill="#F0B0B0"/>
+          </g>
+        </svg>
+        <div style="text-align:center;font-family:'Caveat',cursive;font-size:10px;color:#C07080;margin-top:2px;">點擊澆水</div>
+      </div>
+
+      <!-- Little Prince -->
+      <div id="little-prince" onclick="princeTalk()">
+        <svg class="prince-svg" viewBox="0 0 70 120" xmlns="http://www.w3.org/2000/svg">
+          <!-- Body -->
+          <rect x="22" y="55" width="26" height="35" rx="8" fill="#D4B870"/>
+          <!-- Jacket -->
+          <path d="M22,60 Q35,65 48,60 L48,85 Q35,90 22,85 Z" fill="#4A7A9B"/>
+          <!-- Belt -->
+          <rect x="22" y="78" width="26" height="5" rx="2" fill="#8B6030"/>
+          <!-- Head -->
+          <circle cx="35" cy="42" r="16" fill="#F5C890"/>
+          <!-- Hair (crown-like) -->
+          <path d="M20,36 Q25,20 35,22 Q45,20 50,36" fill="#D4A840" stroke="none"/>
+          <!-- Eyes -->
+          <circle cx="30" cy="44" r="2.5" fill="#4A3020"/>
+          <circle cx="40" cy="44" r="2.5" fill="#4A3020"/>
+          <circle cx="31" cy="43" r="0.8" fill="white"/>
+          <circle cx="41" cy="43" r="0.8" fill="white"/>
+          <!-- Smile -->
+          <path d="M30,50 Q35,54 40,50" stroke="#C07050" stroke-width="1.5" fill="none" stroke-linecap="round"/>
+          <!-- Scarf -->
+          <path d="M24,58 Q35,62 46,58" stroke="#E85A3A" stroke-width="4" fill="none" stroke-linecap="round"/>
+          <!-- Left arm -->
+          <path d="M22,65 Q10,70 8,80" stroke="#4A7A9B" stroke-width="8" fill="none" stroke-linecap="round"/>
+          <circle cx="8" cy="80" r="5" fill="#F5C890"/>
+          <!-- Right arm (holding something) -->
+          <path d="M48,65 Q60,70 62,75" stroke="#4A7A9B" stroke-width="8" fill="none" stroke-linecap="round"/>
+          <circle cx="62" cy="75" r="5" fill="#F5C890"/>
+          <!-- Legs -->
+          <rect x="25" y="88" width="8" height="22" rx="4" fill="#D4B870"/>
+          <rect x="37" y="88" width="8" height="22" rx="4" fill="#D4B870"/>
+          <!-- Shoes -->
+          <ellipse cx="29" cy="110" rx="7" ry="4" fill="#3A2A10"/>
+          <ellipse cx="41" cy="110" rx="7" ry="4" fill="#3A2A10"/>
+        </svg>
+      </div>
+
+      <!-- NPC Dialog box for B612 -->
+      <div class="npc-dialog-box" id="b612-npc-dialog" style="bottom:48%;left:15%;">
+        <div class="npc-name-tag">🌹 小王子</div>
+        <div id="b612-dialog-text">你好！我是小王子，來自 B612 星球。用望遠鏡（🔭）探索宇宙，或點擊懷錶旅行吧！</div>
+      </div>
+
+    </div>
+
+    <!-- SCENE: JUPITER -->
+    <div class="paper-scene" id="scene-jupiter">
+      <div class="pc-layer" style="position:absolute;inset:0;">
+        <div class="sky-layer" style="background:linear-gradient(180deg,#1A0D00 0%,#3D2000 25%,#7A4010 50%,#C46010 75%,#E08030 100%);"></div>
+      </div>
+
+      <!-- Jupiter swirl bands -->
+      <div class="pc-layer" style="position:absolute;inset:0;pointer-events:none;overflow:hidden;">
+        <div style="position:absolute;top:0;left:0;right:0;height:100%;background:repeating-linear-gradient(0deg,transparent,transparent 30px,rgba(180,100,30,0.3) 30px,rgba(180,100,30,0.3) 50px);"></div>
+      </div>
+
+      <!-- Large Jupiter orb in sky -->
+      <div style="position:absolute;top:-80px;right:-80px;width:400px;height:400px;border-radius:50%;background:radial-gradient(circle at 35% 35%, #F0C060 0%, #E08030 30%, #C05010 60%, #7A2800 100%);opacity:0.6;box-shadow:inset -30px -30px 80px rgba(0,0,0,0.5);pointer-events:none;"></div>
+
+      <!-- Ground -->
+      <div class="pc-layer" style="position:absolute;bottom:0;left:0;right:0;">
+        <div style="position:absolute;bottom:0;left:0;right:0;height:30%;background:#4A2800;border-radius:60% 60% 0 0 / 30% 30% 0 0;box-shadow:0 -4px 0 rgba(30,10,0,0.5);"></div>
+        <div style="position:absolute;bottom:0;left:-5%;right:-5%;height:20%;background:#5A3800;border-radius:50% 50% 0 0 / 25% 25% 0 0;"></div>
+        <div style="position:absolute;bottom:0;left:-10%;right:-10%;height:12%;background:#7A5020;border-radius:40% 40% 0 0;"></div>
+      </div>
+
+      <!-- King NPC -->
+      <div style="position:absolute;bottom:30%;left:30%;z-index:20;animation:princeFloat 4s ease-in-out infinite;">
+        <svg width="70" height="100" viewBox="0 0 70 100">
+          <!-- Robe -->
+          <path d="M15,45 Q35,55 55,45 L60,95 Q35,100 10,95 Z" fill="#8B1A1A"/>
+          <path d="M10,95 L15,45 Q35,55 55,45 L60,95" stroke="#D4A840" stroke-width="3" fill="none"/>
+          <!-- Body -->
+          <rect x="22" y="45" width="26" height="30" rx="5" fill="#8B1A1A"/>
+          <!-- Head -->
+          <circle cx="35" cy="32" r="14" fill="#F5C890"/>
+          <!-- Crown -->
+          <path d="M21,25 L25,12 L29,22 L35,8 L41,22 L45,12 L49,25 Z" fill="#D4A840"/>
+          <rect x="21" y="23" width="28" height="6" fill="#C09030" rx="2"/>
+          <!-- Crown gems -->
+          <circle cx="29" cy="15" r="2" fill="#E84040"/>
+          <circle cx="35" cy="10" r="2" fill="#4080E8"/>
+          <circle cx="41" cy="15" r="2" fill="#40C040"/>
+          <!-- Eyes -->
+          <circle cx="30" cy="34" r="2" fill="#3A2010"/>
+          <circle cx="40" cy="34" r="2" fill="#3A2010"/>
+          <!-- Beard -->
+          <path d="M26,40 Q35,48 44,40" fill="#C8A870" stroke="none"/>
+          <!-- Scepter -->
+          <rect x="55" y="30" width="4" height="55" rx="2" fill="#D4A840"/>
+          <circle cx="57" cy="28" r="8" fill="#C09030"/>
+          <circle cx="57" cy="28" r="4" fill="#FFD700"/>
+        </svg>
+        <div style="text-align:center;font-family:'Caveat',cursive;font-size:11px;color:#D4A840;margin-top:4px;">國王陛下</div>
+      </div>
+
+      <!-- Jupiter Rose -->
+      <div class="planet-flower" id="jupiter-rose" style="position:absolute;bottom:26%;right:25%;z-index:25;" onclick="waterPlant('jupiter')">
+        <svg width="40" height="70" viewBox="0 0 40 70">
+          <line x1="20" y1="70" x2="20" y2="30" stroke="#4A7A4A" stroke-width="3"/>
+          <g>
+            <circle cx="20" cy="20" r="5" fill="#D4A040"/>
+            <ellipse cx="20" cy="28" rx="5" ry="7" fill="#C09030"/>
+            <ellipse cx="27" cy="22" rx="4" ry="6" fill="#C09030" transform="rotate(60,27,22)"/>
+            <ellipse cx="13" cy="22" rx="4" ry="6" fill="#C09030" transform="rotate(-60,13,22)"/>
+            <circle cx="20" cy="20" r="3" fill="#E0B850"/>
+          </g>
+        </svg>
+      </div>
+
+      <div class="npc-dialog-box" id="jupiter-npc-dialog" style="bottom:52%;left:10%;max-width:220px;">
+        <div class="npc-name-tag">👑 國王</div>
+        <div id="jupiter-dialog-text">朕命令你為朕效力！木星是太陽系最大的行星，重力是地球的 2.4 倍！</div>
+      </div>
+    </div>
+
+    <!-- SCENE: SATURN -->
+    <div class="paper-scene" id="scene-saturn">
+      <div class="pc-layer" style="position:absolute;inset:0;">
+        <div class="sky-layer" style="background:linear-gradient(180deg,#0A1020 0%,#1A2535 30%,#304560 55%,#6A9AAA 80%,#A0C0C8 100%);"></div>
+      </div>
+
+      <!-- Saturn rings in sky -->
+      <div style="position:absolute;top:15%;left:50%;transform:translateX(-50%);width:500px;height:200px;pointer-events:none;">
+        <div style="position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);width:200px;height:200px;border-radius:50%;background:radial-gradient(circle at 40% 35%, #D0C090 0%, #A09060 40%, #706040 100%);box-shadow:inset -15px -15px 40px rgba(0,0,0,0.5);"></div>
+        <div style="position:absolute;top:50%;left:50%;transform:translate(-50%,-50%) rotateX(75deg);width:480px;height:480px;border-radius:50%;border:18px solid rgba(180,160,100,0.6);box-shadow:0 0 0 8px rgba(160,140,80,0.3),0 0 0 22px rgba(200,180,120,0.2);"></div>
+        <div style="position:absolute;top:50%;left:50%;transform:translate(-50%,-50%) rotateX(75deg);width:540px;height:540px;border-radius:50%;border:10px solid rgba(140,120,60,0.4);"></div>
+      </div>
+
+      <!-- Ground -->
+      <div class="pc-layer" style="position:absolute;bottom:0;left:0;right:0;">
+        <div style="position:absolute;bottom:0;left:0;right:0;height:28%;background:#304060;border-radius:60% 60% 0 0 / 30% 30% 0 0;box-shadow:0 -4px 0 rgba(20,30,50,0.5);"></div>
+        <div style="position:absolute;bottom:0;left:-5%;right:-5%;height:18%;background:#405070;border-radius:50% 50% 0 0;"></div>
+        <div style="position:absolute;bottom:0;left:-10%;right:-10%;height:10%;background:#506080;border-radius:40% 40% 0 0;"></div>
+      </div>
+
+      <!-- Geographer NPC -->
+      <div style="position:absolute;bottom:29%;left:28%;z-index:20;animation:princeFloat 5s ease-in-out infinite;">
+        <svg width="65" height="95" viewBox="0 0 65 95">
+          <rect x="18" y="42" width="28" height="40" rx="6" fill="#2A5080"/>
+          <!-- Map in hand -->
+          <rect x="42" y="35" width="20" height="25" rx="3" fill="#EDE0C4" stroke="#C0A070" stroke-width="1.5"/>
+          <line x1="45" y1="40" x2="59" y2="40" stroke="#8A7050" stroke-width="1"/>
+          <line x1="45" y1="45" x2="59" y2="45" stroke="#8A7050" stroke-width="1"/>
+          <line x1="45" y1="50" x2="55" y2="50" stroke="#8A7050" stroke-width="1"/>
+          <!-- Head -->
+          <circle cx="32" cy="30" r="13" fill="#F5C890"/>
+          <!-- Glasses -->
+          <circle cx="27" cy="31" r="4" fill="none" stroke="#4A3020" stroke-width="1.5"/>
+          <circle cx="37" cy="31" r="4" fill="none" stroke="#4A3020" stroke-width="1.5"/>
+          <line x1="31" y1="31" x2="33" y2="31" stroke="#4A3020" stroke-width="1.5"/>
+          <!-- Hair -->
+          <path d="M20,25 Q22,15 32,15 Q42,15 44,25" fill="#704010"/>
+          <!-- Mustache -->
+          <path d="M26,38 Q32,42 38,38" stroke="#704010" stroke-width="2" fill="none"/>
+          <!-- Arms -->
+          <path d="M18,52 Q6,56 4,65" stroke="#2A5080" stroke-width="7" fill="none" stroke-linecap="round"/>
+          <path d="M46,52 Q56,50 60,42" stroke="#2A5080" stroke-width="7" fill="none" stroke-linecap="round"/>
+        </svg>
+        <div style="text-align:center;font-family:'Caveat',cursive;font-size:11px;color:#A0C0C8;margin-top:4px;">地理學家</div>
+      </div>
+
+      <!-- Saturn flower -->
+      <div class="planet-flower" id="saturn-rose" style="position:absolute;bottom:26%;right:20%;z-index:25;" onclick="waterPlant('saturn')">
+        <svg width="40" height="70" viewBox="0 0 40 70">
+          <line x1="20" y1="70" x2="20" y2="30" stroke="#3A6080" stroke-width="3"/>
+          <g>
+            <circle cx="20" cy="20" r="5" fill="#80A0C0"/>
+            <ellipse cx="20" cy="28" rx="5" ry="7" fill="#6080A0"/>
+            <ellipse cx="27" cy="22" rx="4" ry="6" fill="#6080A0" transform="rotate(60,27,22)"/>
+            <ellipse cx="13" cy="22" rx="4" ry="6" fill="#6080A0" transform="rotate(-60,13,22)"/>
+          </g>
+        </svg>
+      </div>
+
+      <div class="npc-dialog-box" id="saturn-npc-dialog" style="bottom:50%;left:8%;max-width:230px;">
+        <div class="npc-name-tag">📚 地理學家</div>
+        <div id="saturn-dialog-text">土星環由冰塊與岩石碎片組成，直徑超過 28 萬公里，但厚度只有約 1 公里！</div>
+      </div>
+    </div>
+
+  </div><!-- /scene-container -->
+</div><!-- /universe -->
+
+<!-- Telescope Overlay -->
+<div id="telescope-overlay">
+  <div id="telescope-mask"></div>
+  <div id="telescope-ring"></div>
+</div>
+
+<!-- Scope Info HUD -->
+<div id="scope-info">🔭 望遠鏡模式 · 移動探索星球</div>
+
+<!-- Dialog Container -->
+<div id="dialog-container" class="hidden">
+  <div class="dialog-bubble">
+    <div class="dialog-speaker" id="dialog-speaker">小王子</div>
+    <div class="dialog-text" id="dialog-text">...</div>
+  </div>
+</div>
+
+<!-- UI Controls -->
+<div id="ui-controls">
+  <div class="control-btn" id="btn-telescope" onclick="toggleTelescope()">
+    <div class="btn-icon">🔭</div>
+    <div class="btn-label">望遠鏡</div>
+  </div>
+  <div class="control-btn" id="btn-water" onclick="toggleWatering()">
+    <div class="btn-icon">🪣</div>
+    <div class="btn-label">澆水</div>
+  </div>
+  <div class="control-btn" id="btn-logbook" onclick="toggleLogbook()">
+    <div class="btn-icon">📖</div>
+    <div class="btn-label">紀錄冊</div>
+  </div>
+</div>
+
+<!-- Travel Watch -->
+<div id="travel-watch" onclick="openPlanetSelect()">
+  <div class="watch-face" id="watch-face">
+    <div class="watch-hand hours" id="watch-hours"></div>
+    <div class="watch-hand minutes" id="watch-minutes"></div>
+    <div class="watch-center"></div>
+  </div>
+  <div class="watch-label">懷錶旅行</div>
+</div>
+
+<!-- Planet Select Modal -->
+<div id="planet-select-modal">
+  <div class="planet-select-panel">
+    <div class="planet-select-title">前往哪個星球？</div>
+    <div class="planet-select-sub">✦ 用時空懷錶，穿越光年的距離 ✦</div>
+    <div class="planet-grid" id="planet-grid">
+      <!-- filled by JS -->
+    </div>
+    <button class="modal-close-btn" onclick="closePlanetSelect()">✕ 取消旅行</button>
+  </div>
+</div>
+
+<!-- Logbook Panel -->
+<div id="logbook-panel">
+  <div class="logbook-header">
+    <div class="logbook-title">小王子認識的人</div>
+    <div class="logbook-subtitle">星際旅程紀錄冊 · Galaxy Journal</div>
+    <button class="logbook-close" onclick="toggleLogbook()">✕</button>
+  </div>
+  <div class="logbook-content" id="logbook-content">
+    <!-- filled by JS -->
+  </div>
+</div>
+
+<!-- Travel Transition -->
+<div id="travel-transition">
+  <div class="travel-stars" id="travel-stars"></div>
+  <div class="travel-text" id="travel-text">穿越星際中...</div>
+  <div class="travel-distance" id="travel-distance"></div>
+</div>
+
+<script>
+// ======= GAME STATE =======
+const state = {
+  currentScene: 'b612',
+  telescopeMode: false,
+  wateringMode: false,
+  logbookOpen: false,
+  visitedPlanets: new Set(['b612']),
+  waterCount: { b612: 0, jupiter: 0, saturn: 0 },
+  mx: 0, my: 0,
+};
+
+const PLANETS = [
+  {
+    id: 'b612',
+    name: 'B612',
+    subtitle: '玫瑰星球',
+    npc: '🌹 玫瑰',
+    color: '#8BAA8C',
+    gradient: 'radial-gradient(circle at 35% 30%, #C8E8A0, #8BAA8C, #4A7A6A)',
+    distance: '起點',
+    fact: '小王子的故鄉。星球非常小，每天可以看到 43 次日落。',
+    dialogues: [
+      '你好！我是小王子，來自 B612 星球。',
+      '我的星球上有一朵玫瑰花，她需要我的照顧。',
+      '我曾問一個大人：「你見過一隻羊嗎？」他說：「我不吃羊。」大人真奇怪...',
+      '重要的東西是看不見的，要用心去感受。',
+      '每個人心中都有一隻馴化過的狐狸。',
+    ]
+  },
+  {
+    id: 'jupiter',
+    name: '木星',
+    subtitle: '國王的星球',
+    npc: '👑 國王',
+    color: '#C46010',
+    gradient: 'radial-gradient(circle at 35% 30%, #F0C060, #E08030, #7A2800)',
+    distance: '距地球 628,730,000 km',
+    fact: '木星是太陽系最大的行星，重力是地球 2.4 倍，一天只有 10 小時！',
+    dialogues: [
+      '朕命令你向朕行禮！',
+      '木星的重力是地球的 2.4 倍——這就是為何朕如此莊嚴！',
+      '在木星上，你的體重是地球的 2.4 倍。朕的威嚴也因此更重！',
+      '朕已統治這星球數億年。木星已存在 45 億年！',
+    ]
+  },
+  {
+    id: 'saturn',
+    name: '土星',
+    subtitle: '地理學家的星球',
+    npc: '📚 地理學家',
+    color: '#6080A0',
+    gradient: 'radial-gradient(circle at 35% 30%, #C0D0E0, #7090B0, #304060)',
+    distance: '距地球 1,277,400,000 km',
+    fact: '土星環由冰與岩石組成，直徑 28 萬公里，但厚度僅 1 公里！',
+    dialogues: [
+      '我記錄地理，但從不親自探訪——那是探險家的事！',
+      '土星環主要由水冰與岩石組成，粒子大小從微塵到數公尺都有。',
+      '土星密度極低，若有足夠大的海洋，它甚至可以漂浮！',
+      '我的書中記載著永恆的事物，玫瑰花是短暫的，所以我不記錄它。',
+    ]
+  },
+];
+
+// ======= STARS CANVAS =======
+function initStars() {
+  const canvas = document.getElementById('stars-canvas');
+  const ctx = canvas.getContext('2d');
+  canvas.width = window.innerWidth;
+  canvas.height = window.innerHeight;
+
+  const stars = [];
+  for (let i = 0; i < 200; i++) {
+    stars.push({
+      x: Math.random() * canvas.width,
+      y: Math.random() * canvas.height,
+      r: Math.random() * 1.5 + 0.3,
+      a: Math.random(),
+      speed: Math.random() * 0.01 + 0.003,
+      phase: Math.random() * Math.PI * 2,
+    });
+  }
+
+  function drawStars(t) {
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    stars.forEach(s => {
+      const alpha = s.a * (0.6 + 0.4 * Math.sin(t * s.speed + s.phase));
+      ctx.beginPath();
+      ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
+      ctx.fillStyle = `rgba(255,240,200,${alpha})`;
+      ctx.fill();
+    });
+    requestAnimationFrame(drawStars);
+  }
+  drawStars(0);
+
+  // Intro stars
+  const introCanvas = document.getElementById('intro-stars-canvas');
+  if (introCanvas) {
+    const ic = introCanvas.getContext('2d');
+    introCanvas.width = window.innerWidth;
+    introCanvas.height = window.innerHeight;
+    const iStars = [];
+    for (let i = 0; i < 300; i++) {
+      iStars.push({
+        x: Math.random() * introCanvas.width,
+        y: Math.random() * introCanvas.height,
+        r: Math.random() * 1.8 + 0.2,
+        a: Math.random(),
+        speed: Math.random() * 0.008 + 0.002,
+        phase: Math.random() * Math.PI * 2,
+      });
+    }
+    function drawIntroStars(t) {
+      ic.clearRect(0, 0, introCanvas.width, introCanvas.height);
+      iStars.forEach(s => {
+        const alpha = s.a * (0.5 + 0.5 * Math.sin(t * s.speed + s.phase));
+        ic.beginPath();
+        ic.arc(s.x, s.y, s.r, 0, Math.PI * 2);
+        ic.fillStyle = `rgba(255,240,200,${alpha})`;
+        ic.fill();
+      });
+      requestAnimationFrame(drawIntroStars);
+    }
+    drawIntroStars(0);
+  }
+}
+
+// ======= CURSOR =======
+document.addEventListener('mousemove', (e) => {
+  state.mx = e.clientX;
+  state.my = e.clientY;
+
+  document.getElementById('cursor').style.left = e.clientX + 'px';
+  document.getElementById('cursor').style.top = e.clientY + 'px';
+  document.getElementById('cursor-inner').style.left = e.clientX + 'px';
+  document.getElementById('cursor-inner').style.top = e.clientY + 'px';
+  document.getElementById('water-cursor').style.left = e.clientX + 'px';
+  document.getElementById('water-cursor').style.top = e.clientY + 'px';
+
+  // Telescope mask
+  if (state.telescopeMode) {
+    const pct = `${e.clientX / window.innerWidth * 100}%`;
+    const pct2 = `${e.clientY / window.innerHeight * 100}%`;
+    document.getElementById('telescope-mask').style.background = `radial-gradient(circle 160px at ${e.clientX}px ${e.clientY}px, transparent 0%, transparent 130px, rgba(10,7,20,0.92) 160px, rgba(5,3,10,0.98) 100%)`;
+    document.getElementById('telescope-ring').style.left = e.clientX + 'px';
+    document.getElementById('telescope-ring').style.top = e.clientY + 'px';
+  }
+});
+
+// ======= CLOCK =======
+function updateWatch() {
+  const now = new Date();
+  const h = (now.getHours() % 12 / 12) * 360 + (now.getMinutes() / 60) * 30;
+  const m = (now.getMinutes() / 60) * 360;
+  document.getElementById('watch-hours').style.transform = `translateX(-50%) rotate(${h}deg)`;
+  document.getElementById('watch-minutes').style.transform = `translateX(-50%) rotate(${m}deg)`;
+}
+setInterval(updateWatch, 1000);
+updateWatch();
+
+// ======= INTRO =======
+function startJourney() {
+  const intro = document.getElementById('intro-screen');
+  intro.classList.add('fade-out');
+  setTimeout(() => { intro.style.display = 'none'; }, 1200);
+  setTimeout(() => showDialog('小王子', '歡迎來到我的星球！用望遠鏡🔭探索，點擊懷錶⌚旅行，或用水壺🪣澆灌玫瑰！'), 1500);
+  setTimeout(() => {
+    document.getElementById('b612-npc-dialog').classList.add('visible');
+  }, 2500);
+}
+
+// ======= DIALOG =======
+const dialogQueue = [];
+let dialogTimeout = null;
+
+function showDialog(speaker, text, duration = 4000) {
+  const container = document.getElementById('dialog-container');
+  document.getElementById('dialog-speaker').textContent = speaker;
+  document.getElementById('dialog-text').textContent = text;
+  container.classList.remove('hidden');
+  clearTimeout(dialogTimeout);
+  dialogTimeout = setTimeout(() => {
+    container.classList.add('hidden');
+  }, duration);
+}
+
+// ======= PRINCE TALK =======
+let princeDialogIdx = { b612: 0, jupiter: 0, saturn: 0 };
+function princeTalk() {
+  const planet = PLANETS.find(p => p.id === state.currentScene);
+  if (!planet) return;
+  const idx = princeDialogIdx[state.currentScene] % planet.dialogues.length;
+  showDialog(planet.npc, planet.dialogues[idx], 4500);
+  princeDialogIdx[state.currentScene]++;
+  createSparkles(state.mx, state.my);
+}
+
+// ======= TELESCOPE =======
+function toggleTelescope() {
+  state.telescopeMode = !state.telescopeMode;
+  document.body.classList.toggle('telescope-mode', state.telescopeMode);
+  document.getElementById('btn-telescope').classList.toggle('active', state.telescopeMode);
+  if (state.telescopeMode && state.wateringMode) toggleWatering();
+}
+
+// ======= WATERING =======
+function toggleWatering() {
+  state.wateringMode = !state.wateringMode;
+  document.body.classList.toggle('watering-mode', state.wateringMode);
+  document.getElementById('btn-water').classList.toggle('active', state.wateringMode);
+  if (state.wateringMode && state.telescopeMode) toggleTelescope();
+  if (state.wateringMode) {
+    showDialog('🪣 澆水', '點擊花朵給它澆水！澆水越多，解鎖更多科普知識！', 3000);
+  }
+}
+
+function waterPlant(planetId) {
+  if (!state.wateringMode) {
+    showDialog('💡 提示', '先點擊「澆水」按鈕，再點擊花朵！', 2500);
+    return;
+  }
+  state.waterCount[planetId]++;
+  const count = state.waterCount[planetId];
+
+  // Drop animation
+  for (let i = 0; i < 3; i++) {
+    const drop = document.createElement('div');
+    drop.className = 'water-drop';
+    drop.textContent = '💧';
+    drop.style.left = (state.mx + (Math.random() - 0.5) * 30) + 'px';
+    drop.style.top = (state.my - 20) + 'px';
+    document.body.appendChild(drop);
+    setTimeout(() => drop.remove(), 800);
+  }
+
+  createSparkles(state.mx, state.my, '#6AABAA');
+
+  // Science facts based on water count
+  const planet = PLANETS.find(p => p.id === planetId);
+  if (count === 1) {
+    showDialog('🌱 小狐狸', `你澆水了！${planet.fact}`, 5000);
+  } else if (count === 3) {
+    showDialog('🌿 小狐狸', getExtraFact(planetId, 1), 5000);
+  } else if (count === 6) {
+    showDialog('🌸 小狐狸', getExtraFact(planetId, 2), 5000);
+  } else if (count === 10) {
+    showDialog('🌺 小狐狸', `你已是這朵花的朋友了！馴化需要時間，但很值得。`, 5000);
+  } else {
+    showDialog('💧 澆水', `已澆水 ${count} 次，玫瑰越來越開心！`, 2500);
+  }
+}
+
+function getExtraFact(id, level) {
+  const facts = {
+    b612: [
+      'B612 星球如此小，小王子只要移動椅子，就能欣賞到夕陽！',
+      '小王子的玫瑰花有 4 根刺，她說這些刺足以保護她——雖然她其實需要玻璃罩。',
+    ],
+    jupiter: [
+      '木星的大紅斑是一場已持續超過 350 年的巨型風暴，大小曾超過地球兩倍！',
+      '木星有 95 顆已知衛星，最大的木衛三（Ganymede）比水星還大！',
+    ],
+    saturn: [
+      '土星是太陽系中密度最低的行星，平均密度比水還低——理論上可以漂浮在水面！',
+      '土星環的主要成分是 90-95% 的純水冰，這些冰閃耀著銀白色光芒。',
+    ],
+  };
+  return facts[id]?.[level] ?? '繼續探索吧！';
+}
+
+// ======= PLANET SELECT =======
+function openPlanetSelect() {
+  const modal = document.getElementById('planet-select-modal');
+  const grid = document.getElementById('planet-grid');
+  grid.innerHTML = '';
+
+  PLANETS.forEach(p => {
+    const card = document.createElement('div');
+    card.className = 'planet-choice' + (p.id === state.currentScene ? ' selected' : '');
+    card.innerHTML = `
+      <div class="choice-orb" style="background:${p.gradient};"></div>
+      <div class="choice-name">${p.name}</div>
+      <div class="choice-npc">${p.npc}</div>
+      <div style="font-size:10px;color:#A09080;margin-top:4px;font-family:'Caveat',cursive;">${p.distance}</div>
+    `;
+    if (p.id === state.currentScene) {
+      card.style.opacity = '0.7';
+      card.style.cursor = 'default';
+    } else {
+      card.onclick = () => { travelTo(p.id); closePlanetSelect(); };
+    }
+    grid.appendChild(card);
+  });
+
+  modal.classList.add('open');
+}
+function closePlanetSelect() {
+  document.getElementById('planet-select-modal').classList.remove('open');
+}
+
+// ======= TRAVEL =======
+function travelTo(planetId) {
+  const planet = PLANETS.find(p => p.id === planetId);
+  const tt = document.getElementById('travel-transition');
+  const wf = document.getElementById('watch-face');
+
+  // Animate watch
+  wf.classList.add('traveling');
+
+  // Create star trails
+  const starsEl = document.getElementById('travel-stars');
+  starsEl.innerHTML = '';
+  for (let i = 0; i < 40; i++) {
+    const line = document.createElement('div');
+    line.className = 'travel-star-line';
+    line.style.left = Math.random() * 100 + '%';
+    line.style.height = (Math.random() * 60 + 20) + 'px';
+    line.style.animationDelay = Math.random() * 0.5 + 's';
+    line.style.animationDuration = (Math.random() * 0.3 + 0.3) + 's';
+    starsEl.appendChild(line);
+  }
+
+  document.getElementById('travel-text').textContent = `前往 ${planet.name}...`;
+  document.getElementById('travel-distance').textContent = planet.distance;
+
+  tt.classList.add('active');
+
+  setTimeout(() => {
+    // Switch scene
+    document.querySelectorAll('.paper-scene').forEach(s => s.classList.remove('active'));
+    document.getElementById(`scene-${planetId}`).classList.add('active');
+    state.currentScene = planetId;
+    state.visitedPlanets.add(planetId);
+
+    // Update progress
+    const pct = (state.visitedPlanets.size / PLANETS.length) * 100;
+    document.getElementById('progress-fill').style.width = pct + '%';
+
+    // Update logbook
+    renderLogbook();
+  }, 1200);
+
+  setTimeout(() => {
+    tt.classList.remove('active');
+    wf.classList.remove('traveling');
+
+    // Show NPC dialog
+    const npcDialog = document.getElementById(`${planetId}-npc-dialog`);
+    if (npcDialog) {
+      npcDialog.classList.add('visible');
+      setTimeout(() => npcDialog.classList.remove('visible'), 5000);
+    }
+
+    showDialog(planet.npc, planet.dialogues[0], 5000);
+  }, 2200);
+}
+
+// ======= LOGBOOK =======
+function toggleLogbook() {
+  state.logbookOpen = !state.logbookOpen;
+  document.getElementById('logbook-panel').classList.toggle('open', state.logbookOpen);
+  document.getElementById('btn-logbook').classList.toggle('active', state.logbookOpen);
+  if (state.logbookOpen) renderLogbook();
+}
+
+function renderLogbook() {
+  const content = document.getElementById('logbook-content');
+  content.innerHTML = '';
+
+  PLANETS.forEach(p => {
+    const visited = state.visitedPlanets.has(p.id);
+    const card = document.createElement('div');
+    card.className = 'planet-card-log' + (visited ? ' visited' : '');
+    card.innerHTML = `
+      <div class="planet-log-header">
+        <div class="planet-log-orb" style="background:${p.gradient};"></div>
+        <div>
+          <div class="planet-log-name">${p.name} <span style="font-size:13px;color:#8A7060;">${p.subtitle}</span></div>
+          <div class="planet-log-npc">${p.npc}</div>
+        </div>
+        ${visited ? '<span class="visit-badge">✓ 已造訪</span>' : '<span style="font-family:Caveat,cursive;font-size:11px;color:#C0A890;margin-left:auto;">未探索</span>'}
+      </div>
+      <div class="planet-log-fact">${visited ? p.fact : '???'}</div>
+      ${visited ? `<div style="margin-top:8px;font-size:11px;color:#A09080;font-family:'Caveat',cursive;">澆水次數：${state.waterCount[p.id] || 0} 次</div>` : ''}
+    `;
+    if (visited && p.id !== state.currentScene) {
+      card.onclick = () => { toggleLogbook(); travelTo(p.id); };
+    }
+    content.appendChild(card);
+  });
+}
+
+// ======= SPARKLES =======
+function createSparkles(x, y, color = '#D4A843') {
+  const emojis = ['✦', '✧', '⋆', '·', '✨'];
+  for (let i = 0; i < 6; i++) {
+    const s = document.createElement('div');
+    s.className = 'sparkle';
+    const angle = (Math.PI * 2 * i) / 6;
+    const dist = 30 + Math.random() * 40;
+    s.style.setProperty('--sx', Math.cos(angle) * dist + 'px');
+    s.style.setProperty('--sy', Math.sin(angle) * dist + 'px');
+    s.style.left = x + 'px';
+    s.style.top = y + 'px';
+    s.style.color = color;
+    s.style.fontSize = (10 + Math.random() * 10) + 'px';
+    s.textContent = emojis[Math.floor(Math.random() * emojis.length)];
+    document.body.appendChild(s);
+    setTimeout(() => s.remove(), 600);
+  }
+}
+
+// Click sparkles
+document.addEventListener('click', (e) => {
+  if (e.target.closest('#ui-controls') || e.target.closest('#travel-watch') ||
+      e.target.closest('#logbook-panel') || e.target.closest('#planet-select-modal') ||
+      e.target.closest('#intro-screen')) return;
+  createSparkles(e.clientX, e.clientY);
+});
+
+// ======= PARALLAX =======
+document.addEventListener('mousemove', (e) => {
+  const cx = (e.clientX / window.innerWidth - 0.5) * 2;
+  const cy = (e.clientY / window.innerHeight - 0.5) * 2;
+
+  document.querySelectorAll('[data-parallax]').forEach(el => {
+    const factor = parseFloat(el.dataset.parallax);
+    el.style.transform = `translate(${cx * factor * 20}px, ${cy * factor * 15}px)`;
+  });
+});
+
+// ======= INIT =======
+window.addEventListener('load', () => {
+  initStars();
+  renderLogbook();
+});
+
+window.addEventListener('resize', () => {
+  const canvas = document.getElementById('stars-canvas');
+  canvas.width = window.innerWidth;
+  canvas.height = window.innerHeight;
+});
+</script>
+</body>
+</html>
